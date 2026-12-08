@@ -274,7 +274,13 @@ void VendorInterface::Close() {
     }
 
     if (lib_interface_ != nullptr) {
-        lib_interface_->op(BT_VND_OP_USERIAL_CLOSE, nullptr);
+        // The A16 libbt-vendor.so dereferences the argument of
+        // BT_VND_OP_USERIAL_CLOSE (ldrb w0, [x19] in mtk_bt_op+0x244) and uses
+        // the low byte as a flag: 0 runs mtk_bt_finder_set_mode(0) and then
+        // close() on the global UART fd. Passing nullptr segfaults when
+        // Bluetooth is switched off.
+        uint8_t uart_close_flag = 0;
+        lib_interface_->op(BT_VND_OP_USERIAL_CLOSE, &uart_close_flag);
 
         int power_state = BT_VND_PWR_OFF;
         lib_interface_->op(BT_VND_OP_POWER_CTRL, &power_state);
